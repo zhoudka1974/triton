@@ -3,19 +3,29 @@ Related Work
 ============
 
 At first sight, Triton may seem like just yet another DSL for DNNs. The purpose of this section is to contextualize Triton and highlight its differences with the two leading approaches in this domain: polyhedral compilation and scheduling languages.
-
+乍一看，Triton 似乎不过是另一种针对深度神经网络（DNNs）的领域特定语言（DSL）。本节的目的是为 Triton 提供背景定位，并突出其与该领域两种主流方法的差异：多面体编译和调度语言。
 
 ----------------------
 Polyhedral Compilation
 ----------------------
 
 Traditional compilers typically rely on intermediate representations, such as LLVM-IR [LATTNER2004]_, that encode control flow information using (un)conditional branches. This relatively low-level format makes it difficult to statically analyze the runtime behavior (e.g., cache misses) of input programs, and to  automatically optimize loops accordingly through the use of tiling [WOLFE1989]_, fusion [DARTE1999]_ and interchange [ALLEN1984]_. To solve this issue, polyhedral compilers [ANCOURT1991]_ rely on program representations that have statically predictable control flow, thereby enabling aggressive compile-time program transformations for data locality and parallelism. Though this strategy has been adopted by many languages and compilers for DNNs such as Tiramisu [BAGHDADI2021]_, Tensor Comprehensions [VASILACHE2018]_, Diesel [ELANGO2018]_ and the Affine dialect in MLIR [LATTNER2019]_, it also comes with a number of limitations that will be described later in this section.
-
+传统编译器通常依赖于中间表示（如 LLVM-IR [LATTNER2004]），这种表示使用条件/无条件分支来编码控制流信息。这种相对低级的格式使得静态分析输入程序的运行时行为（例如缓存未命中）变得困难，也难以通过分块 [WOLFE1989]、融合 [DARTE1999]_ 和交换 [ALLEN1984]_ 等技术自动优化循环。为解决这一问题，多面体编译器 [ANCOURT1991]_ 依赖具有静态可预测控制流的程序表示，从而能够在编译时对程序进行针对数据局部性和并行性的激进变换。尽管这一策略已被许多 DNN 领域的语言和编译器采用（如 Tiramisu [BAGHDADI2021]、Tensor Comprehensions [VASILACHE2018]、Diesel [ELANGO2018]_ 以及 MLIR 中的仿射方言 [LATTNER2019]_），但它也存在一些局限性，将在本节后面描述。
 ++++++++++++++++++++++
 Program Representation
 ++++++++++++++++++++++
 
 Polyhedral compilation is a vast area of research. In this section we only outline the most basic aspects of this topic, but readers interested in the solid mathematical foundations underneath may refer to the ample literature on linear and integer programming.
+
+多面体编译是一个广阔的研究领域。在本节中，我们仅概述该主题的最基本方面，但对其底层坚实数学基础感兴趣的读者可以参考关于线性规划和整数规划的丰富文献。
+￼
+术语解析：
+英文术语                   中文翻译      说明
+Polyhedral compilation    多面体编译    基于多面体模型的编译优化技术
+solid mathematical foundations坚实的数学基础  指多面体理论、线性代数等数学支撑
+ample literature 丰富的文献 大量相关研究论文和著作
+linear programming 线性规划 优化问题的数学方法
+integer programming 整数规划 变量取整数值的线性规划
 
 .. table::
     :widths: 50 50
@@ -33,7 +43,18 @@ Polyhedral compilation is a vast area of research. In this section we only outli
     :width: 300
 
 Polyhedral compilers focus on a class of programs commonly known as **Static Control Parts** (SCoP), *i.e.*, maximal sets of consecutive statements in which conditionals and loop bounds are affine functions of surrounding loop indices and global invariant parameters. As shown above, programs in this format always lead to iteration domains that are bounded by affine inequalities, i.e., polyhedral. These polyhedra can also be defined algebraically; for the above example:
+多面体编译器专注于一类通常被称为静态控制部分（SCoP）的程序，即最大连续语句集，其中条件语句和循环边界是周围循环索引和全局不变参数的仿射函数。如上所示，这种格式的程序总是产生由仿射不等式界定的迭代域，即多面体形。这些多面体也可以代数地定义；对于上述示例：
 
+术语解析：
+英文术语	中文翻译	说明
+Static Control Parts (SCoP)	静态控制部分	程序中控制流可静态分析的最大区域
+affine functions	仿射函数	形如 a*x + b 的线性函数
+loop indices	循环索引	循环变量（如 i, j, k）
+global invariant parameters	全局不变参数	在循环执行过程中保持不变的参数
+iteration domains	迭代域	循环变量的取值范围
+affine inequalities	仿射不等式	用仿射函数表示的约束条件
+polyhedral	多面体形	由多个平面围成的几何形状
+algebraically	代数地	用数学方程和不等式描述
 .. math::
 
   \mathcal{P} = \{ i, j \in \mathbb{Z}^2
